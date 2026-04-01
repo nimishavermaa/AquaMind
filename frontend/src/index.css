@@ -1,0 +1,72 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap");
+
+@import "tailwindcss";
+
+@theme {
+  --color-ocean-950: #06111c;
+  --color-ocean-900: #0a2540;
+  --color-ocean-850: #0f314f;
+  --color-ocean-800: #133b5c;
+  --color-aqua-400: #4dd7d1;
+  --color-aqua-300: #87ece4;
+  --color-warning-400: #ffb357;
+  --color-danger-400: #ff5f5f;
+  --font-sans: "Inter", sans-serif;
+}
+
+@utility glass-panel {
+  @apply rounded-[28px] border border-white/10 bg-white/[0.06] shadow-[0_24px_80px_rgba(0,0,0,0.28)] backdrop-blur-xl;
+}
+
+@utility ocean-ring {
+  box-shadow:
+    0 0 0 1px rgba(77, 215, 209, 0.2),
+    0 0 40px rgba(77, 215, 209, 0.08);
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background:
+    radial-gradient(circle at top left, rgba(77, 215, 209, 0.14), transparent 26%),
+    radial-gradient(circle at top right, rgba(61, 134, 255, 0.18), transparent 22%),
+    linear-gradient(135deg, #06111c 0%, #0a2540 45%, #09172b 100%);
+}
+
+#root {
+  min-height: 100vh;
+}
+
+.bg-ocean-gradient {
+  background:
+    linear-gradient(180deg, rgba(10, 37, 64, 0.56), rgba(6, 17, 28, 0.92)),
+    linear-gradient(135deg, #06111c 0%, #0a2540 45%, #09172b 100%);
+}
+
+.leaflet-container {
+  height: 100%;
+  width: 100%;
+  border-radius: 24px;
+  background: #0a2033;
+  font-family: var(--font-sans);
+}
+
+.leaflet-control-attribution {
+  display: none;
+}
+
+.map-tooltip {
+  background: rgba(8, 21, 34, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  color: #eff9ff;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+}
+
+.map-tooltip::before {
+  display: none;
+}

@@ -1,0 +1,5 @@
+[project]
+name = "aquamind"
+version = "0.1.0"
+description = "Multi-agent marine ecosystem monitoring system"
+requires-python = ">=3.10"
