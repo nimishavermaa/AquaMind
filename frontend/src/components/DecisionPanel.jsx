@@ -19,6 +19,11 @@ export default function DecisionPanel({ analysis, selectedRegion, detection }) {
     typeof result.biodiversity.confidence_score === "number"
       ? Math.round(result.biodiversity.confidence_score * 100)
       : null;
+  const pollutionResponse = getPollutionResponsePlan(
+    result.pollution.pollution_type,
+    result.pollution.severity,
+    result.pollution.raw_metrics || {},
+  );
   const cards = [
     {
       label: "Pollution Status",
@@ -111,6 +116,13 @@ export default function DecisionPanel({ analysis, selectedRegion, detection }) {
               </motion.span>
             ))}
           </div>
+
+          <div className="mt-5 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+            <p className="text-xs uppercase tracking-[0.24em] text-slate-500">
+              How To Tackle Pollution
+            </p>
+            <p className="mt-2 text-sm leading-7 text-slate-300">{pollutionResponse}</p>
+          </div>
         </div>
 
         <div className="rounded-[24px] border border-white/10 bg-slate-950/35 p-5">
@@ -146,6 +158,12 @@ export default function DecisionPanel({ analysis, selectedRegion, detection }) {
               </p>
             </div>
             <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
+              <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Biodiversity Index</p>
+              <p className="mt-2 text-sm text-white">
+                {Number(result.biodiversity.biodiversity_index ?? 0).toFixed(1)}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
               <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Ecosystem Indicator</p>
               <p className="mt-2 text-sm text-white">
                 {result.environment.ocean.ecosystem_indicator}
@@ -156,4 +174,63 @@ export default function DecisionPanel({ analysis, selectedRegion, detection }) {
       </div>
     </motion.section>
   );
+}
+
+function getPollutionResponsePlan(pollutionType, severity, rawMetrics) {
+  const level = severity?.toUpperCase?.() || "LOW";
+  const heavyMetals = Number(rawMetrics.heavy_metals ?? 0);
+  const turbidity = Number(rawMetrics.turbidity ?? 0);
+  const ph = Number(rawMetrics.ph ?? 8.1);
+
+  const targetedActions = [];
+  if (ph < 7.6) {
+    targetedActions.push(
+      "pH is below the preferred marine range, so the immediate response should include source tracing for acidic discharge, repeated water-quality sampling, and temporary restriction of nearby outfalls until pH stabilizes.",
+    );
+  } else if (ph > 8.5) {
+    targetedActions.push(
+      "pH is elevated, so regulators should inspect alkaline discharge sources, intensify shoreline and intake monitoring, and verify that effluent treatment systems are not overshooting neutralization targets.",
+    );
+  }
+
+  if (turbidity >= 60) {
+    targetedActions.push(
+      "Turbidity is high, so deploy booms or silt barriers where feasible, reduce vessel disturbance in the affected corridor, and prioritize upstream sediment or runoff control to restore water clarity.",
+    );
+  } else if (turbidity >= 30) {
+    targetedActions.push(
+      "Turbidity is moderately elevated, so increase plume tracking, monitor fish-visibility loss, and inspect runoff pathways before suspended solids spread into breeding or reef zones.",
+    );
+  }
+
+  if (heavyMetals >= 3) {
+    targetedActions.push(
+      "Heavy-metal particles are elevated, so isolate industrial or harbor discharge sources, start sediment and tissue sampling, and suspend harvesting from the affected area until contamination thresholds are reassessed.",
+    );
+  } else if (heavyMetals >= 1.5) {
+    targetedActions.push(
+      "Heavy-metal pressure is rising, so expand water and sediment surveillance and inspect industrial drainage, shipping activity, or stormwater inflows for contamination hotspots.",
+    );
+  }
+
+  let basePlan;
+  if (pollutionType === "oil") {
+    basePlan = level === "HIGH"
+      ? "Deploy containment booms immediately, isolate vessel or discharge sources, begin skimmer-based recovery, and issue navigation and coastal-use advisories until slick spread is controlled."
+      : "Prioritize source tracing, localized boom placement, and shoreline monitoring to prevent the oil signature from expanding into sensitive habitats.";
+  } else if (pollutionType === "chemical") {
+    basePlan = level === "HIGH"
+      ? "Restrict nearby discharge activity, sample water quality at multiple depths, isolate the contamination corridor, and launch rapid toxicology assessment before reopening fishing or transport access."
+      : "Increase water sampling frequency, inspect upstream or industrial discharge points, and maintain targeted containment around the detected contamination zone.";
+  } else {
+    basePlan = level === "HIGH"
+      ? "Deploy cleanup vessels and floating barriers, remove dense plastic accumulations near the surface, intensify waste-source enforcement, and protect nursery or reef zones from secondary spread."
+      : "Schedule targeted debris removal, monitor accumulation hotspots, and strengthen local waste interception before plastic load intensifies.";
+  }
+
+  if (!targetedActions.length) {
+    return basePlan;
+  }
+
+  return `${basePlan} ${targetedActions.join(" ")}`;
 }

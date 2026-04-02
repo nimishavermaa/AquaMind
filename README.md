@@ -1,6 +1,6 @@
-# AquaMind
+# AquaMind Autonomous Ocean Decision Engine
 
-AquaMind is a full-stack prototype for autonomous ocean decision support.
+AquaMind Autonomous Ocean Decision Engine is a full-stack prototype for autonomous ocean decision support.
 
 ## Agents
 

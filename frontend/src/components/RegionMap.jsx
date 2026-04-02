@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { Circle, CircleMarker, MapContainer, Popup, TileLayer, useMap } from "react-leaflet";
 import { mapRiskTone } from "../lib/analysis";
 
 export default function RegionMap({
@@ -11,6 +11,17 @@ export default function RegionMap({
 }) {
   const selectedRegion =
     regions.find((region) => region.id === selectedRegionId) || regions[0];
+  const heatRegions = regions.map((region) => {
+    const isSelected = region.id === selectedRegionId;
+    const pollutionScore = isSelected
+      ? Number(analysis.pollution.score ?? region.default_inputs?.pollution_score ?? 0)
+      : Number(region.default_inputs?.pollution_score ?? 0);
+
+    return {
+      ...region,
+      pollutionScore,
+    };
+  });
 
   return (
     <motion.section
@@ -25,6 +36,9 @@ export default function RegionMap({
             Regional Risk Map
           </p>
           <h2 className="mt-2 text-2xl font-semibold text-white">Interactive marine zones</h2>
+          <p className="mt-2 text-sm text-slate-300">
+            Heat overlay highlights pollution hotspots from lower-risk green bands to critical red zones.
+          </p>
         </div>
         <div className="flex items-center gap-3 text-xs text-slate-400">
           <span className="inline-flex items-center gap-2">
@@ -55,6 +69,24 @@ export default function RegionMap({
               url="https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png"
               attribution="&copy; OpenStreetMap contributors &copy; CARTO"
             />
+            {heatRegions.map((region) => {
+              const hotspotColor = getHeatColor(region.pollutionScore);
+              const hotspotRings = getHotspotRings(region.pollutionScore);
+
+              return hotspotRings.map((ring, index) => (
+                <Circle
+                  key={`${region.id}-heat-${index}`}
+                  center={region.coordinates}
+                  radius={ring.radius}
+                  pathOptions={{
+                    stroke: false,
+                    fillColor: hotspotColor,
+                    fillOpacity: ring.opacity,
+                    interactive: false,
+                  }}
+                />
+              ));
+            })}
             {regions.map((region) => {
               const selected = region.id === selectedRegionId;
               const color = mapRiskTone(region.risk);
@@ -73,17 +105,17 @@ export default function RegionMap({
                     click: () => onSelectRegion(region.id),
                   }}
                 >
-                  <Tooltip
+                  <Popup
                     className="map-tooltip"
-                    direction="top"
-                    offset={[0, -8]}
-                    opacity={1}
                   >
                     <div className="min-w-44">
                       <p className="text-sm font-semibold">{region.name}</p>
                       <p className="mt-1 text-xs text-slate-300">Risk: {region.risk}</p>
+                      <p className="mt-1 text-xs text-slate-300">
+                        Pollution hotspot: {Number(region.default_inputs?.pollution_score ?? 0)}/100
+                      </p>
                     </div>
-                  </Tooltip>
+                  </Popup>
                 </CircleMarker>
               );
             })}
@@ -127,12 +159,25 @@ export default function RegionMap({
 
               <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
                 <p className="text-xs uppercase tracking-[0.28em] text-slate-500">
+                  Heat Overlay
+                </p>
+                <div className="mt-3 h-3 rounded-full bg-[linear-gradient(90deg,#4dd7d1_0%,#ffb357_55%,#ff5f5f_100%)]" />
+                <div className="mt-2 flex justify-between text-[11px] uppercase tracking-[0.18em] text-slate-500">
+                  <span>Low</span>
+                  <span>Moderate</span>
+                  <span>Hotspot</span>
+                </div>
+              </div>
+
+              <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                <p className="text-xs uppercase tracking-[0.28em] text-slate-500">
                   Current recommendation
                 </p>
                 <p className="mt-2 text-sm leading-6 text-white">
                   {analysis.decision.reasoning}
                 </p>
               </div>
+
             </motion.div>
           </AnimatePresence>
         </div>
@@ -166,4 +211,25 @@ function FitMapToRegions({ regions }) {
   }, [map, regions]);
 
   return null;
+}
+
+function getHeatColor(score) {
+  const normalized = Math.max(0, Math.min(Number(score) / 100, 1));
+  if (normalized >= 0.7) {
+    return "#ff5f5f";
+  }
+  if (normalized >= 0.4) {
+    return "#ffb357";
+  }
+  return "#4dd7d1";
+}
+
+function getHotspotRings(score) {
+  const normalized = Math.max(0, Math.min(Number(score) / 100, 1));
+  const baseRadius = 65000 + normalized * 150000;
+  return [
+    { radius: baseRadius * 1.85, opacity: 0.08 + normalized * 0.04 },
+    { radius: baseRadius * 1.2, opacity: 0.14 + normalized * 0.05 },
+    { radius: baseRadius * 0.72, opacity: 0.2 + normalized * 0.08 },
+  ];
 }

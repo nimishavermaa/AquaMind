@@ -6,8 +6,10 @@ export default function Header({
   dashboardMeta,
   alertControl,
 }) {
+  const effectiveSourceMode = analysis?.source_mode || dashboardMeta.sourceMode || "mock";
+
   return (
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr),300px]">
+    <div className="relative z-30 grid gap-5 xl:grid-cols-[minmax(0,1fr),300px]">
       <motion.section
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
@@ -20,7 +22,7 @@ export default function Header({
               Real-time Marine Decision Intelligence
             </p>
             <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white lg:text-5xl">
-              AquaMind AI Control Center
+              AquaMind Autonomous Ocean Decision Engine
             </h1>
             <p className="mt-4 max-w-3xl text-sm leading-7 text-slate-300 lg:text-base">
               A deployable command interface for marine regulators to assess pollution,
@@ -44,7 +46,7 @@ export default function Header({
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.45, delay: 0.12 }}
-        className="glass-panel p-6"
+        className="glass-panel relative z-30 p-6"
       >
         <div className="flex items-start justify-between gap-3">
           <p className="text-xs uppercase tracking-[0.3em] text-aqua-300/80">System Status</p>
@@ -60,7 +62,7 @@ export default function Header({
           <div className="rounded-2xl border border-white/10 bg-slate-950/30 p-4">
             <p className="text-sm text-slate-400">Data mode</p>
             <p className="mt-2 text-2xl font-semibold text-white">
-              {(dashboardMeta.sourceMode || "mock").toUpperCase()}
+              {effectiveSourceMode.toUpperCase()}
             </p>
           </div>
         </div>

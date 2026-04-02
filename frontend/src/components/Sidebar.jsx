@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 
-const navItems = ["Dashboard", "Analytics", "Alerts", "Upload Data"];
+const navItems = ["Dashboard", "Analytics", "Ecosystem", "Alerts", "Upload Data"];
 
 export default function Sidebar({
   activeNav,
@@ -21,7 +21,9 @@ export default function Sidebar({
             <p className="text-xs uppercase tracking-[0.32em] text-aqua-300/80">
               AquaMind
             </p>
-            <h1 className="text-xl font-semibold text-white">Ocean Engine</h1>
+            <h1 className="text-xl font-semibold text-white">
+              Autonomous Ocean Decision Engine
+            </h1>
           </div>
           <button
             type="button"

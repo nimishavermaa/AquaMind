@@ -386,6 +386,22 @@ export const initialAnalysis = {
         user_reports: 78,
         inference_signals: 34.8,
       },
+      metrics: {
+        nitrogen_level: 61,
+        phosphorus_level: 52,
+        microplastics: 74,
+        heavy_metals: 48,
+        turbidity: 44,
+        ph: 18,
+      },
+      raw_metrics: {
+        nitrogen_level: 6.1,
+        phosphorus_level: 2.6,
+        microplastics: 740,
+        heavy_metals: 2.4,
+        turbidity: 44,
+        ph: 7.6,
+      },
       trend_graph_data: [
         { label: "P-5", value: 52 },
         { label: "P-4", value: 59 },
@@ -404,7 +420,21 @@ export const initialAnalysis = {
       decline_rate: 35,
       biodiversity_ratio: 0.74,
       confidence_score: 0.71,
+      biodiversity_index: 54.8,
       past_average: 162.5,
+      species_health_distribution: [
+        { label: "HEALTHY", count: 1, percentage: 10 },
+        { label: "STRESSED", count: 2, percentage: 20 },
+        { label: "DECLINING", count: 4, percentage: 40 },
+        { label: "CRITICAL", count: 3, percentage: 30 },
+      ],
+      observed_species: [
+        { name: "Sardine", scientific_name: "Sardinella longiceps", estimated_decline_rate: 12.4, health: "STRESSED" },
+        { name: "Tuna", scientific_name: "Thunnus tonggol", estimated_decline_rate: 19.8, health: "DECLINING" },
+        { name: "Snapper", scientific_name: "Lutjanus malabaricus", estimated_decline_rate: 28.1, health: "DECLINING" },
+        { name: "Mackerel", scientific_name: "Scomberomorus guttatus", estimated_decline_rate: 33.2, health: "CRITICAL" },
+        { name: "Grouper", scientific_name: "Epinephelus coioides", estimated_decline_rate: 35.7, health: "CRITICAL" },
+      ],
       trend_graph_data: [
         { label: "T-5", value: 176 },
         { label: "T-4", value: 169 },
@@ -436,6 +466,7 @@ export const initialAnalysis = {
         condition: "Monsoon drift",
         wind_kph: 28,
         wave_height_m: 2.4,
+        wave_direction: "Unavailable",
       },
       pollution_dataset: "UNEP floating plastics proxy",
       gbif: {
@@ -447,17 +478,47 @@ export const initialAnalysis = {
         source_mode: "fallback",
         source_url: null,
       },
+      noaa_wave: {
+        station_id: null,
+        wave_direction_deg: null,
+        wave_direction_label: null,
+        source_mode: "fallback",
+        source_url: null,
+      },
+      openmeteo_wave: {
+        wave_direction_deg: null,
+        wave_direction_label: null,
+        source_mode: "fallback",
+        source_url: null,
+      },
       live_sources: [],
     },
   },
 };
 
 export function createDefaultFormState(region) {
+  const basePollutionScore = Number(region.default_inputs.pollution_score || 0);
+  const pollutionMetrics = region.default_inputs.pollution_metrics || {
+    nitrogen_level: Number((basePollutionScore / 10).toFixed(1)),
+    phosphorus_level: Number((basePollutionScore / 18).toFixed(1)),
+    microplastics: Math.round(basePollutionScore * 9),
+    heavy_metals: Number((basePollutionScore / 22).toFixed(1)),
+    turbidity: Math.round(basePollutionScore * 0.6),
+    ph: 8.1,
+  };
   return {
     region: region.name,
     pollution_score: String(region.default_inputs.pollution_score),
     species_count: String(region.default_inputs.species_count),
     species_decline_rate: String(region.default_inputs.decline_rate),
     fishing_activity_level: region.default_inputs.fishing_activity_level,
+    pollution_metrics: {
+      nitrogen_level: String(pollutionMetrics.nitrogen_level ?? 0),
+      phosphorus_level: String(pollutionMetrics.phosphorus_level ?? 0),
+      microplastics: String(pollutionMetrics.microplastics ?? 0),
+      heavy_metals: String(pollutionMetrics.heavy_metals ?? 0),
+      turbidity: String(pollutionMetrics.turbidity ?? 0),
+      ph: String(pollutionMetrics.ph ?? 8.1),
+    },
   };
 }

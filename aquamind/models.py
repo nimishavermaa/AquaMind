@@ -13,6 +13,7 @@ class RegionInput:
     species_count: int
     species_decline_rate: float
     fishing_activity_level: str
+    pollution_metrics: dict[str, float] | None = None
     image_description: str | None = None
     historical_data: list[int] | None = None
     image_analysis: dict[str, object] | None = None
@@ -29,3 +30,5 @@ class RegionInput:
             raise ValueError("fishing_activity_level must be one of LOW, MEDIUM, HIGH")
         if self.historical_data is not None and not self.historical_data:
             raise ValueError("historical_data must not be empty when provided")
+        if self.pollution_metrics is not None and not isinstance(self.pollution_metrics, dict):
+            raise ValueError("pollution_metrics must be an object when provided")

@@ -50,6 +50,7 @@ class AquaMindRequestHandler(SimpleHTTPRequestHandler):
                 species_count=int(payload["species_count"]),
                 species_decline_rate=float(payload["species_decline_rate"]),
                 fishing_activity_level=str(payload["fishing_activity_level"]).upper(),
+                pollution_metrics=payload.get("pollution_metrics"),
                 image_description=payload.get("image_description") or None,
                 historical_data=payload.get("historical_data"),
                 image_analysis=payload.get("image_analysis"),
@@ -67,19 +68,10 @@ class AquaMindRequestHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if self.path == "/api/get-data":
+            dashboard_payload = self._build_dashboard_payload()
             self._send_json(
                 HTTPStatus.OK,
-                {
-                    "source_mode": "mock",
-                    "regions": list_regions(),
-                    "environment_overview": [
-                        {
-                            "region": region["name"],
-                            **simulate_environment_snapshot(str(region["name"])),
-                        }
-                        for region in list_regions()
-                    ],
-                },
+                dashboard_payload,
             )
             return
 
@@ -129,6 +121,55 @@ class AquaMindRequestHandler(SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
+
+    def _build_dashboard_payload(self) -> dict[str, object]:
+        regions = list_regions()
+        environment_overview: list[dict[str, object]] = []
+        live_sources_detected = False
+
+        for region in regions:
+            region_name = str(region["name"])
+            environment = simulate_environment_snapshot(region_name)
+            coordinates = region.get("coordinates") or []
+            marine_summary = None
+            weather_direction_summary = None
+            noaa_wave_summary = None
+            if len(coordinates) == 2:
+                marine_summary = self.system.weather_client.get_marine_conditions(
+                    float(coordinates[0]),
+                    float(coordinates[1]),
+                )
+                weather_direction_summary = self.system.weather_client.get_weather_direction(
+                    float(coordinates[0]),
+                    float(coordinates[1]),
+                )
+                noaa_wave_summary = self.system.noaa_client.get_wave_direction(
+                    float(coordinates[0]),
+                    float(coordinates[1]),
+                )
+
+            merged_environment = self.system._merge_environment(
+                environment,
+                gbif_summary=None,
+                marine_summary=marine_summary,
+                weather_direction_summary=weather_direction_summary,
+                noaa_wave_summary=noaa_wave_summary,
+            )
+            if merged_environment["source_mode"] == "live":
+                live_sources_detected = True
+
+            environment_overview.append(
+                {
+                    "region": region_name,
+                    **merged_environment,
+                }
+            )
+
+        return {
+            "source_mode": "live" if live_sources_detected else "mock",
+            "regions": regions,
+            "environment_overview": environment_overview,
+        }
 
 
 def run_server(host: str = "127.0.0.1", port: int = 8000) -> None:

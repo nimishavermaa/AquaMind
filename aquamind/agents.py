@@ -9,6 +9,8 @@ class PollutionResult:
     severity: str
     pollution_type: str
     breakdown: dict[str, float]
+    metrics: dict[str, float]
+    raw_metrics: dict[str, float]
     explanation: str
 
 
@@ -20,6 +22,9 @@ class BiodiversityResult:
     calculated_decline_rate: float
     biodiversity_ratio: float
     confidence_score: float
+    biodiversity_index: float
+    species_health_distribution: list[dict[str, float | int | str]]
+    observed_species: list[dict[str, float | int | str]]
     trend_graph_data: list[dict[str, float | int | str]]
     explanation: str
 
@@ -40,6 +45,8 @@ class PollutionAgent:
         api_data_score: float | None = None,
         user_reports_score: float | None = None,
         inference_signals_score: float | None = None,
+        pollution_metrics: dict[str, float] | None = None,
+        raw_pollution_metrics: dict[str, float] | None = None,
     ) -> PollutionResult:
         if pollution_score >= 70:
             severity = "HIGH"
@@ -84,6 +91,8 @@ class PollutionAgent:
             severity=severity,
             pollution_type=pollution_type,
             breakdown=breakdown,
+            metrics=pollution_metrics or {},
+            raw_metrics=raw_pollution_metrics or {},
             explanation=explanation,
         )
 
@@ -96,6 +105,9 @@ class BiodiversityAgent:
         species_decline_rate: float,
         biodiversity_ratio: float,
         confidence_score: float,
+        biodiversity_index: float,
+        species_health_distribution: list[dict[str, float | int | str]],
+        observed_species: list[dict[str, float | int | str]],
         historical_data: list[int] | None = None,
     ) -> BiodiversityResult:
         if species_decline_rate >= 30 or species_count < 80:
@@ -121,6 +133,9 @@ class BiodiversityAgent:
             calculated_decline_rate=species_decline_rate,
             biodiversity_ratio=biodiversity_ratio,
             confidence_score=confidence_score,
+            biodiversity_index=biodiversity_index,
+            species_health_distribution=species_health_distribution,
+            observed_species=observed_species,
             trend_graph_data=trend_graph_data,
             explanation=explanation,
         )

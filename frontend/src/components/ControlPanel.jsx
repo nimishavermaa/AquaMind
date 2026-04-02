@@ -24,6 +24,7 @@ export default function ControlPanel({
   uploadState,
   isAnalyzing,
   onFieldChange,
+  onMetricChange,
   onAnalyze,
   onImageUpload,
   uploadRef,
@@ -87,12 +88,23 @@ export default function ControlPanel({
           onChange={(value) => onFieldChange("species_count", value)}
         />
 
-        <FloatingNumberInput
-          label="Decline Rate %"
-          hint="Manual override or field estimate before AI recalculation"
-          value={formState.species_decline_rate}
-          onChange={(value) => onFieldChange("species_decline_rate", value)}
-        />
+        <div className="rounded-[24px] border border-white/10 bg-slate-950/35 p-4">
+          <p className="text-xs uppercase tracking-[0.28em] text-slate-400">
+            Decline Rate
+          </p>
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <div>
+              <p className="text-lg font-semibold text-white">Calculated by AquaMind</p>
+              <p className="mt-1 text-sm text-slate-300">
+                Derived from GBIF baseline, historical trends, current sightings, and
+                environmental stress.
+              </p>
+            </div>
+            <div className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-sm font-medium text-cyan-100">
+              Auto
+            </div>
+          </div>
+        </div>
 
         <label className="block rounded-[24px] border border-white/10 bg-slate-950/35 p-4">
           <span className="text-xs uppercase tracking-[0.28em] text-slate-400">
@@ -110,6 +122,53 @@ export default function ControlPanel({
             <option value="HIGH">HIGH</option>
           </select>
         </label>
+
+        <div className="rounded-[24px] border border-white/10 bg-slate-950/35 p-4">
+          <p className="text-xs uppercase tracking-[0.28em] text-slate-400">
+            Pollution Metrics
+          </p>
+          <p className="mt-2 text-sm leading-6 text-slate-300">
+            Nutrient and contaminant indicators used to sharpen the pollution inference model.
+          </p>
+          <div className="mt-4 grid gap-4 md:grid-cols-2">
+            <FloatingNumberInput
+              label="Nitrogen"
+              hint="mg/L equivalent"
+              value={formState.pollution_metrics.nitrogen_level}
+              onChange={(value) => onMetricChange("nitrogen_level", value)}
+            />
+            <FloatingNumberInput
+              label="Phosphorus"
+              hint="mg/L equivalent"
+              value={formState.pollution_metrics.phosphorus_level}
+              onChange={(value) => onMetricChange("phosphorus_level", value)}
+            />
+            <FloatingNumberInput
+              label="Microplastics"
+              hint="particles per m3"
+              value={formState.pollution_metrics.microplastics}
+              onChange={(value) => onMetricChange("microplastics", value)}
+            />
+            <FloatingNumberInput
+              label="Heavy Metals"
+              hint="risk-weighted ppm"
+              value={formState.pollution_metrics.heavy_metals}
+              onChange={(value) => onMetricChange("heavy_metals", value)}
+            />
+            <FloatingNumberInput
+              label="Turbidity"
+              hint="NTU equivalent"
+              value={formState.pollution_metrics.turbidity}
+              onChange={(value) => onMetricChange("turbidity", value)}
+            />
+            <FloatingNumberInput
+              label="pH"
+              hint="Water acidity or alkalinity"
+              value={formState.pollution_metrics.ph}
+              onChange={(value) => onMetricChange("ph", value)}
+            />
+          </div>
+        </div>
 
         <div ref={uploadRef}>
           <ImageUploadCard uploadState={uploadState} onUpload={onImageUpload} />

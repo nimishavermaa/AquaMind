@@ -4,17 +4,27 @@ import { badgeClasses } from "../lib/analysis";
 export default function AnalyticsPanel({ analysis, selectedRegion }) {
   const biodiversityPoints = analysis.biodiversity.trend_graph_data || [];
   const pollutionPoints = analysis.pollution.trend_graph_data || [];
+  const sourceMode = analysis.source_mode || "mock";
   const confidencePercent =
     typeof analysis.biodiversity.confidence_score === "number"
       ? Math.round(analysis.biodiversity.confidence_score * 100)
       : null;
+  const waveDirectionValue = analysis.environment.weather.wave_direction;
+  const waveDirectionSource =
+    analysis.environment.noaa_wave?.source_mode === "live"
+      ? "NOAA"
+      : analysis.environment.openmeteo_wave?.source_mode === "live"
+        ? "Open-Meteo"
+        : waveDirectionValue && waveDirectionValue !== "Unavailable"
+          ? "Regional Model"
+        : "Unavailable";
 
   return (
     <motion.section
       initial={{ opacity: 0, y: 18 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.45, delay: 0.16 }}
-      className="glass-panel flex h-full flex-col p-4"
+      className="glass-panel self-start p-4"
     >
       <div className="mb-4 px-2 pt-2">
         <p className="text-xs uppercase tracking-[0.3em] text-aqua-300/80">Analytics</p>
@@ -25,7 +35,7 @@ export default function AnalyticsPanel({ analysis, selectedRegion }) {
         </p>
       </div>
 
-      <div className="grid flex-1 gap-4 xl:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-2">
         <ChartCard
           title="Biodiversity trend"
           subtitle="Species count over time"
@@ -59,15 +69,15 @@ export default function AnalyticsPanel({ analysis, selectedRegion }) {
                 Environmental snapshot
               </p>
               <h3 className="mt-2 text-lg font-semibold text-white">
-                NOAA and weather proxy feed
+                {sourceMode === "live" ? "Live marine and biodiversity feeds" : "Fallback marine dataset"}
               </h3>
             </div>
             <div className="rounded-full border border-aqua-300/20 bg-aqua-300/10 px-3 py-1 text-xs font-medium text-cyan-100">
-              {analysis.source_mode.toUpperCase()} DATA
+              {sourceMode.toUpperCase()} DATA
             </div>
           </div>
 
-          <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
             <MetricTile
               label="Ocean Temp"
               value={`${analysis.environment.ocean.temperature_c}°C`}
@@ -83,6 +93,14 @@ export default function AnalyticsPanel({ analysis, selectedRegion }) {
             <MetricTile
               label="Wave Height"
               value={`${analysis.environment.weather.wave_height_m} m`}
+            />
+            <MetricTile
+              label="Wave Direction"
+              value={
+                waveDirectionValue && waveDirectionValue !== "Unavailable"
+                  ? `${waveDirectionValue} • ${waveDirectionSource}`
+                  : "Unavailable"
+              }
             />
           </div>
         </div>
@@ -103,6 +121,12 @@ export default function AnalyticsPanel({ analysis, selectedRegion }) {
             <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Confidence</p>
             <p className="mt-2 text-lg font-semibold text-white">
               {confidencePercent === null ? "Syncing" : `${confidencePercent}%`}
+            </p>
+          </div>
+          <div className="mt-3 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3 text-center">
+            <p className="text-xs uppercase tracking-[0.2em] text-slate-500">Biodiversity Index</p>
+            <p className="mt-2 text-lg font-semibold text-white">
+              {Number(analysis.biodiversity.biodiversity_index ?? 0).toFixed(1)}
             </p>
           </div>
         </div>
@@ -128,6 +152,24 @@ export default function AnalyticsPanel({ analysis, selectedRegion }) {
           <MetricTile
             label="Inference x 0.1"
             value={`${analysis.pollution.breakdown.inference_signals}`}
+          />
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <MetricTile
+            label="Nitrogen"
+            value={`${analysis.pollution.metrics?.nitrogen_level ?? 0}`}
+          />
+          <MetricTile
+            label="Phosphorus"
+            value={`${analysis.pollution.metrics?.phosphorus_level ?? 0}`}
+          />
+          <MetricTile
+            label="Microplastics"
+            value={`${analysis.pollution.metrics?.microplastics ?? 0}`}
+          />
+          <MetricTile
+            label="Heavy Metals"
+            value={`${analysis.pollution.metrics?.heavy_metals ?? 0}`}
           />
         </div>
       </div>

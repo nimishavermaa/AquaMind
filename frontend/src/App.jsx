@@ -16,6 +16,7 @@ import { analyzeRegion, getDashboardData, uploadImageSignal } from "./lib/api";
 
 const RegionMap = lazy(() => import("./components/RegionMap"));
 const AnalyticsPanel = lazy(() => import("./components/AnalyticsPanel"));
+const EcosystemPanel = lazy(() => import("./components/EcosystemPanel"));
 
 export default function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
@@ -44,11 +45,16 @@ export default function App() {
   const controlsRef = useRef(null);
   const mapRef = useRef(null);
   const analyticsRef = useRef(null);
+  const ecosystemRef = useRef(null);
   const uploadRef = useRef(null);
 
   const selectedRegion =
     regions.find((region) => region.id === selectedRegionId) || regions[0];
-  const selectedAnalysis = regionAnalyses[selectedRegionId] || analysis.result;
+  const activeResult =
+    analysis.result?.region === selectedRegion?.name
+      ? analysis.result
+      : regionAnalyses[selectedRegionId] || analysis.result;
+  const selectedAnalysis = normalizeAnalysis(activeResult);
 
   useEffect(() => {
     let ignore = false;
@@ -65,7 +71,7 @@ export default function App() {
           const next = { ...current };
           for (const region of data.regions) {
             if (!next[region.id] && region.name === initialAnalysis.result.region) {
-              next[region.id] = initialAnalysis.result;
+              next[region.id] = normalizeAnalysis(initialAnalysis.result);
             }
           }
           return next;
@@ -96,14 +102,7 @@ export default function App() {
     if (!selectedRegion) {
       return;
     }
-    setFormState((current) => ({
-      ...current,
-      region: selectedRegion.name,
-      pollution_score: String(selectedRegion.default_inputs?.pollution_score ?? 0),
-      species_count: String(selectedRegion.default_inputs?.species_count ?? 0),
-      species_decline_rate: String(selectedRegion.default_inputs?.decline_rate ?? 0),
-      fishing_activity_level: selectedRegion.default_inputs?.fishing_activity_level ?? "LOW",
-    }));
+    setFormState(createDefaultFormState(selectedRegion));
   }, [selectedRegion]);
 
   useEffect(() => {
@@ -113,13 +112,22 @@ export default function App() {
 
     let ignore = false;
     async function hydrateRegionAnalysis() {
+      const hydratedDefaults = createDefaultFormState(selectedRegion);
       try {
         const result = await analyzeRegion({
           region: selectedRegion.name,
           pollution_score: Number(selectedRegion.default_inputs?.pollution_score ?? 0),
           species_count: Number(selectedRegion.default_inputs?.species_count ?? 0),
-          species_decline_rate: Number(selectedRegion.default_inputs?.decline_rate ?? 0),
+          species_decline_rate: 0,
           fishing_activity_level: selectedRegion.default_inputs?.fishing_activity_level ?? "LOW",
+          pollution_metrics: {
+            nitrogen_level: Number(hydratedDefaults.pollution_metrics.nitrogen_level),
+            phosphorus_level: Number(hydratedDefaults.pollution_metrics.phosphorus_level),
+            microplastics: Number(hydratedDefaults.pollution_metrics.microplastics),
+            heavy_metals: Number(hydratedDefaults.pollution_metrics.heavy_metals),
+            turbidity: Number(hydratedDefaults.pollution_metrics.turbidity),
+            ph: Number(hydratedDefaults.pollution_metrics.ph),
+          },
           user_reports: Number(selectedRegion.default_inputs?.pollution_score ?? 0),
           historical_data: selectedRegion.historical_species_counts,
         });
@@ -128,7 +136,12 @@ export default function App() {
         }
         setRegionAnalyses((current) => ({
           ...current,
-          [selectedRegion.id]: result,
+          [selectedRegion.id]: normalizeAnalysis(result),
+        }));
+        setDashboardMeta((current) => ({
+          ...current,
+          sourceMode: result.source_mode || current.sourceMode,
+          loading: false,
         }));
       } catch {
         if (ignore) {
@@ -147,6 +160,16 @@ export default function App() {
     setFormState((current) => ({
       ...current,
       [field]: value,
+    }));
+  };
+
+  const handleMetricChange = (field, value) => {
+    setFormState((current) => ({
+      ...current,
+      pollution_metrics: {
+        ...current.pollution_metrics,
+        [field]: value,
+      },
     }));
   };
 
@@ -170,6 +193,11 @@ export default function App() {
 
     if (target === "Analytics") {
       analyticsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+
+    if (target === "Ecosystem") {
+      ecosystemRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
       return;
     }
 
@@ -270,6 +298,7 @@ export default function App() {
         species_count: payload.species_count,
         decline_rate: payload.species_decline_rate,
         fishing_activity_level: payload.fishing_activity_level,
+        pollution_metrics: payload.pollution_metrics,
       },
     };
 
@@ -290,7 +319,15 @@ export default function App() {
       ...formState,
       pollution_score: Number(formState.pollution_score),
       species_count: Number(formState.species_count),
-      species_decline_rate: Number(formState.species_decline_rate),
+      species_decline_rate: 0,
+      pollution_metrics: {
+        nitrogen_level: Number(formState.pollution_metrics.nitrogen_level),
+        phosphorus_level: Number(formState.pollution_metrics.phosphorus_level),
+        microplastics: Number(formState.pollution_metrics.microplastics),
+        heavy_metals: Number(formState.pollution_metrics.heavy_metals),
+        turbidity: Number(formState.pollution_metrics.turbidity),
+        ph: Number(formState.pollution_metrics.ph),
+      },
       user_reports: Number(formState.pollution_score),
       image_description: [
         uploadState.description.trim(),
@@ -310,11 +347,16 @@ export default function App() {
 
       setAnalysis({
         loading: false,
-        result,
+        result: normalizeAnalysis(result),
       });
       setRegionAnalyses((current) => ({
         ...current,
-        [targetRegionId]: result,
+        [targetRegionId]: normalizeAnalysis(result),
+      }));
+      setDashboardMeta((current) => ({
+        ...current,
+        sourceMode: result.source_mode || current.sourceMode,
+        loading: false,
       }));
 
       setRegions((current) =>
@@ -326,8 +368,9 @@ export default function App() {
                 default_inputs: {
                   pollution_score: payload.pollution_score,
                   species_count: payload.species_count,
-                  decline_rate: payload.species_decline_rate,
+                  decline_rate: result.biodiversity.decline_rate,
                   fishing_activity_level: payload.fishing_activity_level,
+                  pollution_metrics: payload.pollution_metrics,
                 },
               }
             : region,
@@ -398,6 +441,7 @@ export default function App() {
                     uploadState={uploadState}
                     isAnalyzing={isAnalyzing}
                     onFieldChange={handleFieldChange}
+                    onMetricChange={handleMetricChange}
                     onAnalyze={handleAnalyze}
                     onImageUpload={handleImageUpload}
                     uploadRef={uploadRef}
@@ -431,6 +475,12 @@ export default function App() {
                     detection={uploadState.detection}
                   />
                 </div>
+              </section>
+
+              <section ref={ecosystemRef}>
+                <Suspense fallback={<PanelSkeleton title="Loading ecosystem intelligence" />}>
+                  <EcosystemPanel analysis={selectedAnalysis} selectedRegion={selectedRegion} />
+                </Suspense>
               </section>
             </div>
           </motion.div>
@@ -476,4 +526,74 @@ function PanelSkeleton({ title, tall = false }) {
       <div className="mt-6 h-64 rounded-[24px] border border-white/10 bg-white/[0.04]" />
     </div>
   );
+}
+
+function normalizeAnalysis(result) {
+  if (!result) {
+    return initialAnalysis.result;
+  }
+
+  return {
+    ...result,
+    pollution: {
+      ...initialAnalysis.result.pollution,
+      ...result.pollution,
+      breakdown: {
+        ...initialAnalysis.result.pollution.breakdown,
+        ...(result.pollution?.breakdown || {}),
+      },
+      metrics: {
+        ...initialAnalysis.result.pollution.metrics,
+        ...(result.pollution?.metrics || {}),
+      },
+    },
+    biodiversity: {
+      ...initialAnalysis.result.biodiversity,
+      ...result.biodiversity,
+      species_health_distribution:
+        result.biodiversity?.species_health_distribution ||
+        initialAnalysis.result.biodiversity.species_health_distribution,
+      observed_species:
+        result.biodiversity?.observed_species ||
+        initialAnalysis.result.biodiversity.observed_species,
+      trend_graph_data:
+        result.biodiversity?.trend_graph_data ||
+        initialAnalysis.result.biodiversity.trend_graph_data,
+    },
+    decision: {
+      ...initialAnalysis.result.decision,
+      ...result.decision,
+      actions: result.decision?.actions || initialAnalysis.result.decision.actions,
+    },
+    environment: {
+      ...initialAnalysis.result.environment,
+      ...result.environment,
+      ocean: {
+        ...initialAnalysis.result.environment.ocean,
+        ...(result.environment?.ocean || {}),
+      },
+      weather: {
+        ...initialAnalysis.result.environment.weather,
+        ...(result.environment?.weather || {}),
+      },
+      gbif: {
+        ...initialAnalysis.result.environment.gbif,
+        ...(result.environment?.gbif || {}),
+      },
+      marine_api: {
+        ...initialAnalysis.result.environment.marine_api,
+        ...(result.environment?.marine_api || {}),
+      },
+      noaa_wave: {
+        ...initialAnalysis.result.environment.noaa_wave,
+        ...(result.environment?.noaa_wave || {}),
+      },
+      openmeteo_wave: {
+        ...initialAnalysis.result.environment.openmeteo_wave,
+        ...(result.environment?.openmeteo_wave || {}),
+      },
+      live_sources:
+        result.environment?.live_sources || initialAnalysis.result.environment.live_sources,
+    },
+  };
 }

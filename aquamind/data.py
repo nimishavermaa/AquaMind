@@ -413,6 +413,8 @@ def get_region_context(region_name: str) -> dict[str, object] | None:
 def simulate_environment_snapshot(region_name: str) -> dict[str, object]:
     context = get_region_context(region_name)
     if context:
+        weather = dict(context["weather"])
+        weather.setdefault("wave_direction", _estimate_wave_direction_label(str(context["name"])))
         return {
             "source_mode": "mock",
             "ocean": {
@@ -420,7 +422,7 @@ def simulate_environment_snapshot(region_name: str) -> dict[str, object]:
                 "temperature_c": context["temperature_trend"][-1],
                 "ecosystem_indicator": context["ecosystem_indicator"],
             },
-            "weather": context["weather"],
+            "weather": weather,
             "pollution_dataset": context["pollution_dataset"],
         }
 
@@ -435,6 +437,7 @@ def simulate_environment_snapshot(region_name: str) -> dict[str, object]:
             "condition": "Open water",
             "wind_kph": 16,
             "wave_height_m": 1.4,
+            "wave_direction": _estimate_wave_direction_label(region_name),
         },
         "pollution_dataset": "Open dataset fallback",
     }
@@ -484,3 +487,11 @@ def simulate_image_analysis(
         "image_analysis_score": image_analysis_score,
         "estimated_biodiversity_impact": biodiversity_impact,
     }
+
+
+def _estimate_wave_direction_label(seed: str) -> str:
+    directions = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
+    value = sum(ord(char) for char in seed)
+    direction = directions[value % len(directions)]
+    degrees = (value * 37) % 360
+    return f"{direction} ({degrees:.1f}°)"

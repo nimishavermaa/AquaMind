@@ -8,16 +8,22 @@ const toneClasses = {
 
 export default function AlertCenter({ alerts, open, onToggle, onDismiss }) {
   return (
-    <div className="relative">
+    <div className="relative z-40 w-full max-w-[180px]">
       <button
         type="button"
         onClick={onToggle}
-        className="inline-flex items-center gap-3 rounded-full border border-white/10 bg-white/[0.06] px-4 py-2 text-sm font-medium text-white transition hover:scale-105 hover:bg-white/[0.09]"
+        className="flex w-full items-center justify-between rounded-2xl border border-white/10 bg-white/[0.04] px-3.5 py-3 text-left transition hover:border-aqua-300/25 hover:bg-white/[0.07]"
       >
-        <span>Alerts</span>
-        <span className="rounded-full bg-aqua-300/15 px-2 py-0.5 text-xs text-cyan-100">
-          {alerts.length}
-        </span>
+        <div className="min-w-0">
+          <p className="text-[11px] uppercase tracking-[0.24em] text-slate-400">Alerts</p>
+          <p className="mt-1 text-sm font-medium text-white">Open center</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="inline-flex h-8 min-w-8 items-center justify-center rounded-full bg-aqua-300/15 px-2 text-xs font-semibold text-cyan-100">
+            {alerts.length}
+          </span>
+          <span className="text-xs text-slate-400">{open ? "Close" : "View"}</span>
+        </div>
       </button>
 
       <AnimatePresence>
@@ -27,7 +33,7 @@ export default function AlertCenter({ alerts, open, onToggle, onDismiss }) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 8, scale: 0.98 }}
             transition={{ duration: 0.2 }}
-            className="absolute right-0 top-14 z-30 w-[min(420px,calc(100vw-2rem))] rounded-[28px] border border-white/10 bg-slate-950/95 p-4 shadow-[0_24px_80px_rgba(0,0,0,0.35)] backdrop-blur-xl"
+            className="absolute right-0 top-[calc(100%+0.75rem)] z-[80] w-[min(360px,calc(100vw-2rem))] max-w-[calc(100vw-2rem)] rounded-[28px] border border-white/10 bg-slate-950/95 p-4 shadow-[0_24px_80px_rgba(0,0,0,0.35)] backdrop-blur-xl"
           >
             <div className="mb-3 flex items-center justify-between">
               <div>
